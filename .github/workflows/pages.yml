@@ -1,0 +1,51 @@
+
+name: Publish Type Rider 3D
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+
+      - name: Extract game ZIP
+        run: |
+          mkdir -p public
+          unzip -o type-rider-3d.zip -d extracted
+          if [ -f extracted/index.html ]; then
+            cp -a extracted/. public/
+          else
+            DIR=$(find extracted -name index.html -print -quit | xargs dirname)
+            cp -a "$DIR"/. public/
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload game
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy game
+        id: deployment
+        uses: actions/deploy-pages@v4
